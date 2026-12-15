@@ -7,8 +7,9 @@ A beginner-friendly EVM workshop dApp for deploying ERC-20 tokens and ERC-721 NF
 - Connect an OKX Wallet browser extension.
 - Verify the connected wallet is on Ethereum Sepolia (chain ID `11155111`).
 - Deploy a fixed-supply ERC-20 token with a custom name, symbol, and supply.
+- Add an optional ERC-20 logo using a public IPFS or HTTPS image URI and preview it before deployment.
 - Deploy an ERC-721 NFT collection.
-- Mint NFTs to a recipient using an IPFS or HTTPS metadata URI.
+- Mint NFTs by pasting a public IPFS or HTTPS image URL; the dApp generates JSON metadata automatically.
 - View deployed contracts and mint transactions on Sepolia Etherscan.
 
 ## Technology
@@ -106,11 +107,12 @@ Each participant deploys their own contracts from the dApp. The deployment trans
 1. In **Create a token**, enter a token name (for example, `Caraga Community Token`).
 2. Enter an alphanumeric token symbol (for example, `CCT`).
 3. Enter the initial whole-number supply (for example, `1000000`).
-4. Click **Deploy ERC-20**.
+4. Optionally paste a public token image URI (`ipfs://...` or `https://...`) into **Token image URI**. The dApp previews and checks that the image can load before deployment.
+5. Click **Deploy ERC-20**.
 5. Review the deployment in OKX Wallet and confirm it.
 6. Wait for the confirmation message. Copy the contract address shown by the dApp and open its Sepolia Etherscan link.
 
-The initial supply is minted to the wallet that deployed the contract. The supply is fixed; this workshop token does not include an additional mint function.
+The initial supply is minted to the wallet that deployed the contract. The supply is fixed; this workshop token does not include an additional mint function. The optional logo URI is stored only in this browser's local storage and shown in the dApp; it is not written into the ERC-20 contract or automatically registered with wallets or token lists. Upload the image to a public IPFS pinning service first, then paste its image URI. Clearing browser storage or using another device will remove the locally saved logo association.
 
 ### 3. Add your token to OKX Wallet
 
@@ -138,8 +140,9 @@ Wallet menus can change between OKX Wallet versions. Confirm the network is Sepo
 2. Copy the metadata IPFS URI (for example, `ipfs://YOUR_METADATA_CID`).
 3. In **Mint an NFT**, enter the deployed NFT contract address.
 4. Enter the recipient's Ethereum wallet address.
-5. Paste the metadata URI.
-6. Click **Mint NFT** and confirm the transaction in OKX Wallet.
+5. Enter an NFT name (optional) and description (optional).
+6. Paste the direct public Pinata image URL (for example, `https://your-gateway.mypinata.cloud/ipfs/YOUR_IMAGE_CID`) or an `ipfs://` image URI. The dApp previews the image and generates the JSON metadata automatically; you do not need to upload a separate metadata JSON file.
+7. Click **Mint NFT** and confirm the transaction in OKX Wallet.
 7. Wait for confirmation, then open the mint transaction on Sepolia Etherscan.
 
 **Important:** Only the wallet that deployed an NFT collection can mint from it, because the contract restricts minting to its owner. A participant can mint to another person's address, but the collection owner must approve and sign the transaction. Anyone can view the public contract and transaction details on Sepolia Etherscan.
@@ -154,43 +157,11 @@ The current dApp does not provide an ERC-20 transfer form or a general-purpose i
 
 ## Creating an NFT
 
-The NFT mint form expects a metadata URI. Upload an image and a JSON metadata file to an IPFS pinning service first. Example metadata:
+The NFT mint form accepts a direct public image URL from Pinata (HTTPS gateway URL) or an `ipfs://` image URI. Enter the image URL, optionally provide a name and description, and preview the image. When you mint, the app creates a JSON metadata document in the browser and encodes it as a `data:application/json;base64,...` token URI. The NFT contract stores that token URI on-chain, so you do not need to create or upload a separate metadata JSON file.
 
-```json
-{
-  "name": "My First Caraga NFT",
-  "description": "Created during the Caraga EVM Workshop.",
-  "image": "ipfs://YOUR_IMAGE_CID"
-}
-```
+**Compatibility note:** The image remains hosted on IPFS/Pinata, while the metadata is embedded in the token URI. Wallets and NFT marketplaces differ in their support for data-URI metadata; some indexers may not display or index these NFTs. For broad marketplace compatibility, use a conventional HTTPS/IPFS-hosted metadata JSON URI instead.
 
-Use the JSON file's URI (for example, `ipfs://YOUR_METADATA_CID/metadata.json`) in the mint form. The contract stores the URI; it does not upload files to IPFS. The app reads the metadata's `image` field to preview the referenced image. It does not substitute a different image or upload files for you.
-
-## Upload NFT files with Pinata
-
-Use [Pinata](https://app.pinata.cloud/) to upload and pin your NFT image and metadata to IPFS.
-
-1. Open [Pinata](https://app.pinata.cloud/) and create an account or sign in.
-2. In the Pinata dashboard, upload your NFT image.
-3. Copy the image's IPFS CID.
-4. Create a JSON metadata file using the example above. Replace `YOUR_IMAGE_CID` with the image CID:
-
-   ```json
-   {
-     "name": "My First Caraga NFT",
-     "description": "Created during the Caraga EVM Workshop.",
-     "image": "ipfs://YOUR_IMAGE_CID"
-   }
-   ```
-
-5. Upload the JSON metadata file to Pinata and copy its IPFS CID.
-6. In the dApp's NFT mint form, enter the metadata URI:
-
-   ```text
-   ipfs://YOUR_METADATA_CID
-   ```
-
-Keep both files pinned in Pinata so NFT marketplaces and wallets can retrieve the image and metadata. The dApp only stores the metadata URI on-chain; it does not upload or pin files for you.
+Keep your image publicly accessible and pinned. Never paste a Pinata API key, wallet private key, or seed phrase into the dApp.
 
 ## Optional: deploy contracts from the terminal
 

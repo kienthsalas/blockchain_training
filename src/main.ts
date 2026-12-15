@@ -37,6 +37,8 @@ app.innerHTML = `
           <label>Token name<input name="name" required maxlength="64" placeholder="e.g. Caraga Community Token" /></label>
           <label>Token symbol<input name="symbol" required maxlength="12" pattern="[A-Za-z0-9]+" placeholder="e.g. CCT" /></label>
           <label>Initial supply<input name="supply" required type="number" min="1" max="1000000000000" step="1" placeholder="1000000" /></label>
+          <label>Token image URI (optional)<input name="imageUri" id="token-image-uri" placeholder="ipfs://... or https://..." /></label>
+          <div id="token-image-preview" class="nft-preview" aria-live="polite">Add a public IPFS or HTTPS image URI for your token logo.</div>
           <button class="button button-primary" type="submit">Deploy ERC-20 <span>↗</span></button>
         </form>
       </article>
@@ -53,8 +55,10 @@ app.innerHTML = `
           <h3>Mint an NFT</h3>
           <label>Deployed NFT contract<input id="nft-address" placeholder="0x..." /></label>
           <label>Recipient wallet<input id="nft-recipient" placeholder="0x..." /></label>
-          <label>Metadata URI<input id="nft-uri" placeholder="ipfs://.../metadata.json or https://..." /></label>
-          <div id="nft-preview" class="nft-preview" aria-live="polite">Enter a metadata URI to preview its image.</div>
+          <label>NFT name<input id="nft-name" maxlength="128" placeholder="e.g. Caraga Creator #1" /></label>
+          <label>Description (optional)<input id="nft-description" maxlength="1000" placeholder="Describe your NFT" /></label>
+          <label>NFT image URL<input id="nft-uri" placeholder="Paste Pinata https://.../ipfs/CID or ipfs://CID" /></label>
+          <div id="nft-preview" class="nft-preview" aria-live="polite">Paste a public Pinata image URL or IPFS image URI to preview it.</div>
           <button class="button button-secondary" id="mint-nft" type="button">Mint NFT</button>
         </div>
       </article>
@@ -156,15 +160,18 @@ function resolveUri(uri: string) {
   throw new Error("Metadata and image URIs must use ipfs:// or https://.");
 }
 
-async function loadNftMetadata(uri: string) {
-  const response = await fetch(resolveUri(uri));
-  if (!response.ok) throw new Error(`Metadata request failed (HTTP ${response.status}). Check that the metadata is public and pinned.`);
-  const metadata: unknown = await response.json();
-  if (!metadata || typeof metadata !== "object" || !("image" in metadata) || typeof metadata.image !== "string") {
-    throw new Error("Metadata JSON must contain an image field with an IPFS or HTTPS URI.");
-  }
-  const imageUri = metadata.image;
-  return { metadata, imageUrl: resolveUri(imageUri) };
+function resolveImageUri(uri: string) {
+  if (uri.startsWith("ipfs://")) return resolveUri(uri);
+  if (uri.startsWith("https://")) return uri;
+  throw new Error("NFT image must use a public ipfs:// or https:// URI.");
+}
+
+function createNftMetadataUri(imageUri: string, name: string, description: string) {
+  const metadata = JSON.stringify({ name, description, image: imageUri });
+  const bytes = new TextEncoder().encode(metadata);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return `data:application/json;base64,${btoa(binary)}`;
 }
 
 async function verifyNftImage(imageUrl: string) {
@@ -181,29 +188,51 @@ async function previewNftMetadata() {
   const preview = $("#nft-preview");
   preview.replaceChildren();
   if (!uri) {
-    preview.textContent = "Enter a metadata URI to preview its image.";
+    preview.textContent = "Paste a public Pinata image URL or IPFS image URI to preview it.";
     return;
   }
-  preview.textContent = "Fetching metadata and image...";
+  preview.textContent = "Loading NFT image...";
   try {
-    const { metadata, imageUrl } = await loadNftMetadata(uri);
+    const imageUrl = resolveImageUri(uri);
     await verifyNftImage(imageUrl);
     const image = document.createElement("img");
     image.src = imageUrl;
-    image.alt = "NFT image from the supplied metadata";
+    image.alt = "NFT image";
     image.loading = "lazy";
-    image.addEventListener("error", () => {
-      preview.textContent = "Metadata loaded, but its image could not be fetched. Check the image URI and IPFS pin.";
-    }, { once: true });
     const details = document.createElement("span");
-    const name = (metadata as { name?: unknown }).name;
-    details.textContent = typeof name === "string" ? name : "NFT metadata image";
+    details.textContent = "NFT image ready. Metadata will be generated automatically when you mint.";
     preview.replaceChildren(image, details);
   } catch (error) {
     preview.textContent = errorMessage(error);
   }
 }
 
+async function previewTokenImage() {
+  const uri = ($("#token-image-uri") as HTMLInputElement).value.trim();
+  const preview = $("#token-image-preview");
+  preview.replaceChildren();
+  if (!uri) {
+    preview.textContent = "Add a public IPFS or HTTPS image URI for your token logo.";
+    return;
+  }
+  preview.textContent = "Loading token image...";
+  try {
+    const imageUrl = resolveUri(uri);
+    await verifyNftImage(imageUrl);
+    const image = document.createElement("img");
+    image.src = imageUrl;
+    image.alt = "ERC-20 token logo";
+    image.loading = "lazy";
+    const details = document.createElement("span");
+    details.textContent = "Token logo preview";
+    preview.replaceChildren(image, details);
+  } catch (error) {
+    preview.textContent = errorMessage(error);
+  }
+}
+
+$("#token-image-uri").addEventListener("change", () => { void previewTokenImage(); });
+$("#token-image-uri").addEventListener("blur", () => { void previewTokenImage(); });
 $("#nft-uri").addEventListener("change", () => { void previewNftMetadata(); });
 $("#nft-uri").addEventListener("blur", () => { void previewNftMetadata(); });
 
@@ -245,6 +274,21 @@ function restoreLatestTransaction() {
       return;
     }
     showResult(item.label, item.value, item.url);
+    if (item.label === "Contract" && isAddress(item.value)) {
+      try {
+        const logos = JSON.parse(localStorage.getItem("caraga-token-studio.erc20-logos") ?? "{}") as Record<string, unknown>;
+        const logoUri = logos[item.value.toLowerCase()];
+        if (typeof logoUri === "string") {
+          const logo = document.createElement("img");
+          logo.src = resolveUri(logoUri);
+          logo.alt = "ERC-20 token logo";
+          logo.className = "token-logo-result";
+          $("#result").append(logo);
+        }
+      } catch {
+        // Ignore invalid locally stored logo data.
+      }
+    }
   } catch {
     localStorage.removeItem(LATEST_TRANSACTION_KEY);
   }
@@ -315,13 +359,32 @@ $("#token-form").addEventListener("submit", async (event) => {
   const name = String(form.get("name")).trim();
   const symbol = String(form.get("symbol")).trim();
   const supply = String(form.get("supply"));
-  if (!name || !/^[A-Za-z0-9]+$/.test(symbol) || !/^[1-9][0-9]*$/.test(supply)) {
+  const imageUri = String(form.get("imageUri") ?? "").trim();
+  if (!name || !/^[A-Za-z0-9]+$/.test(symbol) || !/^[1-9][0-9]*$/.test(supply) || (imageUri && !imageUri.startsWith("ipfs://") && !imageUri.startsWith("https://"))) {
     status("Enter a valid token name, alphanumeric symbol, and positive whole-number supply.");
     return;
   }
   try {
+    if (imageUri) {
+      status("Checking token logo image...");
+      await verifyNftImage(resolveUri(imageUri));
+    }
     status("Preparing ERC-20 deployment...");
     const address = await deploy(tokenArtifact, [name, symbol, BigInt(supply)]);
+    if (imageUri) {
+      try {
+        const saved = JSON.parse(localStorage.getItem("caraga-token-studio.erc20-logos") ?? "{}") as Record<string, unknown>;
+        saved[address.toLowerCase()] = imageUri;
+        localStorage.setItem("caraga-token-studio.erc20-logos", JSON.stringify(saved));
+      } catch {
+        status("Token deployed, but this browser could not save its logo locally.");
+      }
+      const logo = document.createElement("img");
+      logo.src = resolveUri(imageUri);
+      logo.alt = name + " token logo";
+      logo.className = "token-logo-result";
+      $("#result").append(logo);
+    }
     status("Your ERC-20 token is live on Sepolia.");
     const copy = document.createElement("button");
     copy.className = "copy";
@@ -356,9 +419,12 @@ $("#mint-nft").addEventListener("click", async () => {
     return;
   }
   try {
-    status("Fetching NFT metadata and verifying its image...");
-    const { imageUrl } = await loadNftMetadata(uri);
+    status("Checking NFT image and preparing on-chain metadata...");
+    const imageUrl = resolveImageUri(uri);
     await verifyNftImage(imageUrl);
+    const nftName = ($("#nft-name") as HTMLInputElement).value.trim() || "Caraga Workshop NFT";
+    const description = ($("#nft-description") as HTMLInputElement).value.trim();
+    const metadataUri = createNftMetadataUri(uri, nftName, description);
     const signer = await wallet();
     if (!provider) throw new Error("Wallet provider is unavailable. Reconnect OKX Wallet.");
     const code = await provider.getCode(address);
@@ -370,7 +436,7 @@ $("#mint-nft").addEventListener("click", async () => {
       throw new Error("Only the wallet that deployed this NFT collection can mint. Reconnect the collection owner's OKX account.");
     }
     status("Mint transaction submitted. Confirm it in OKX Wallet...");
-    const tx = await contract.mint(recipient, uri);
+    const tx = await contract.mint(recipient, metadataUri);
     const receipt = await tx.wait();
     if (!receipt) throw new Error("Mint transaction was not confirmed.");
     showResult("Mint transaction", tx.hash, `https://sepolia.etherscan.io/tx/${tx.hash}`);
