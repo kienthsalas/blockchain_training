@@ -379,7 +379,7 @@ $("#mint-nft").addEventListener("click", async () => {
 });
 
 const injected = injectedWallet();
-injected?.on?.("chainChanged", () => { provider = undefined; restoreLatestTransaction();
-void refreshWalletState(); });
+injected?.on?.("chainChanged", () => { provider = undefined; void refreshWalletState(); });
 injected?.on?.("accountsChanged", () => { void refreshWalletState(); });
+restoreLatestTransaction();
 void refreshWalletState();
