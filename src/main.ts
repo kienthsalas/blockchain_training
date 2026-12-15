@@ -112,6 +112,7 @@ async function switchToSepolia(injected: NonNullable<ReturnType<typeof injectedW
         blockExplorerUrls: ["https://sepolia.etherscan.io/"]
       }]
     });
+    await injected.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0xaa36a7" }] });
   }
 }
 
