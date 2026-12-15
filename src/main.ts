@@ -211,6 +211,8 @@ function status(message: string) {
   $("#status").textContent = message;
 }
 
+const LATEST_TRANSACTION_KEY = "caraga-token-studio.latest-transaction";
+
 function showResult(label: string, value: string, url: string) {
   const result = $("#result");
   result.replaceChildren();
@@ -222,6 +224,30 @@ function showResult(label: string, value: string, url: string) {
   link.rel = "noreferrer";
   link.textContent = "View on Etherscan ↗";
   result.append(detail, link);
+
+  try {
+    localStorage.setItem(LATEST_TRANSACTION_KEY, JSON.stringify({ label, value, url }));
+  } catch {
+    status("Transaction confirmed, but this browser could not save it locally.");
+  }
+}
+
+function restoreLatestTransaction() {
+  try {
+    const saved = localStorage.getItem(LATEST_TRANSACTION_KEY);
+    if (!saved) return;
+    const transaction: unknown = JSON.parse(saved);
+    if (!transaction || typeof transaction !== "object") return;
+    const item = transaction as { label?: unknown; value?: unknown; url?: unknown };
+    if (typeof item.label !== "string" || typeof item.value !== "string" ||
+        typeof item.url !== "string" || !item.url.startsWith("https://sepolia.etherscan.io/")) {
+      localStorage.removeItem(LATEST_TRANSACTION_KEY);
+      return;
+    }
+    showResult(item.label, item.value, item.url);
+  } catch {
+    localStorage.removeItem(LATEST_TRANSACTION_KEY);
+  }
 }
 
 async function wallet() {
@@ -353,6 +379,7 @@ $("#mint-nft").addEventListener("click", async () => {
 });
 
 const injected = injectedWallet();
-injected?.on?.("chainChanged", () => { provider = undefined; void refreshWalletState(); });
+injected?.on?.("chainChanged", () => { provider = undefined; restoreLatestTransaction();
+void refreshWalletState(); });
 injected?.on?.("accountsChanged", () => { void refreshWalletState(); });
 void refreshWalletState();
