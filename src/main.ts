@@ -8,7 +8,9 @@ declare global {
     ethereum?: {
       request(args: { method: string; params?: unknown[] }): Promise<unknown>;
       on?(event: string, listener: (...args: unknown[]) => void): void;
+      isOkxWallet?: boolean;
     };
+    okxwallet?: Window["ethereum"];
   }
 }
 
@@ -72,6 +74,37 @@ const $ = <T extends HTMLElement>(selector: string) => {
 
 let provider: BrowserProvider | undefined;
 
+function injectedWallet() {
+  return window.okxwallet ?? window.ethereum;
+}
+
+function updateWalletUi(address: string | undefined, chainId?: bigint) {
+  const button = $("#connect");
+  const network = $("#network");
+  const account = $("#account");
+  if (!address) {
+    button.textContent = "Connect OKX Wallet";
+    button.classList.remove("button-connected");
+    network.textContent = "Wallet not connected";
+    network.classList.remove("connected", "wrong-network");
+    account.textContent = "";
+    return;
+  }
+
+  button.textContent = "✓ Connected to OKX";
+  button.classList.add("button-connected");
+  account.textContent = address.slice(0, 6) + "..." + address.slice(-4);
+  if (chainId === 11155111n) {
+    network.textContent = "● Ethereum Sepolia";
+    network.classList.add("connected");
+    network.classList.remove("wrong-network");
+  } else {
+    network.textContent = "● Connected · switch to Sepolia";
+    network.classList.remove("connected");
+    network.classList.add("wrong-network");
+  }
+}
+
 function status(message: string) {
   $("#status").textContent = message;
 }
@@ -90,20 +123,38 @@ function showResult(label: string, value: string, url: string) {
 }
 
 async function wallet() {
-  if (!window.ethereum) throw new Error("OKX Wallet was not detected. Install the OKX Wallet browser extension.");
-  if (!provider) provider = new BrowserProvider(window.ethereum);
+  const injected = injectedWallet();
+  if (!injected) throw new Error("OKX Wallet was not detected. Install the OKX Wallet browser extension.");
+  if (!provider) provider = new BrowserProvider(injected);
   await provider.send("eth_requestAccounts", []);
   const network = await provider.getNetwork();
+  const signer = await provider.getSigner();
+  const address = await signer.getAddress();
+  updateWalletUi(address, network.chainId);
   if (network.chainId !== 11155111n) {
     throw new Error("Please switch OKX Wallet to Ethereum Sepolia (Chain ID 11155111).");
   }
-  const signer = await provider.getSigner();
-  const address = await signer.getAddress();
-  $("#account").textContent = address.slice(0, 6) + "..." + address.slice(-4);
-  $("#network").textContent = "● Ethereum Sepolia";
-  $("#network").classList.add("connected");
-  $("#connect").textContent = "Wallet Connected";
   return signer;
+}
+
+async function refreshWalletState() {
+  const injected = injectedWallet();
+  if (!injected) {
+    updateWalletUi(undefined);
+    return;
+  }
+  try {
+    if (!provider) provider = new BrowserProvider(injected);
+    const accounts = await provider.send("eth_accounts", []) as string[];
+    if (accounts.length === 0 || !accounts[0]) {
+      updateWalletUi(undefined);
+      return;
+    }
+    const network = await provider.getNetwork();
+    updateWalletUi(accounts[0], network.chainId);
+  } catch {
+    updateWalletUi(undefined);
+  }
 }
 
 async function deploy(artifact: { abi: InterfaceAbi; bytecode: string }, args: unknown[]) {
@@ -181,5 +232,7 @@ $("#mint-nft").addEventListener("click", async () => {
   } catch (error) { status(error instanceof Error ? error.message : "NFT mint failed."); }
 });
 
-window.ethereum?.on?.("chainChanged", () => window.location.reload());
-window.ethereum?.on?.("accountsChanged", () => window.location.reload());
+const injected = injectedWallet();
+injected?.on?.("chainChanged", () => { provider = undefined; void refreshWalletState(); });
+injected?.on?.("accountsChanged", () => { void refreshWalletState(); });
+void refreshWalletState();
