@@ -7,7 +7,7 @@ async function main() {
   console.log("ERC-20 deployed:", await token.getAddress());
 
   const NFT = await hre.ethers.getContractFactory("WorkshopNFT");
-  const nft = await NFT.deploy("Caraga Workshop NFT", "CWNFT");
+  const nft = await NFT.deploy("Caraga Workshop NFT", "CWNFT", 100);
   await nft.waitForDeployment();
   console.log("ERC-721 deployed:", await nft.getAddress());
 }
