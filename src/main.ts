@@ -359,7 +359,8 @@ $("#token-form").addEventListener("submit", async (event) => {
   const name = String(form.get("name")).trim();
   const symbol = String(form.get("symbol")).trim();
   const supply = String(form.get("supply"));
-  if (!name || !/^[A-Za-z0-9]+$/.test(symbol) || !/^[1-9][0-9]*$/.test(supply)) {
+  const imageUri = String(form.get("imageUri") ?? "").trim();
+  if (!name || !/^[A-Za-z0-9]+$/.test(symbol) || !/^[1-9][0-9]*$/.test(supply) || (imageUri && !imageUri.startsWith("ipfs://") && !imageUri.startsWith("https://"))) {
     status("Enter a valid token name, alphanumeric symbol, and positive whole-number supply.");
     return;
   }
