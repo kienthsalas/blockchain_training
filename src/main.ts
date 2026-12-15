@@ -161,9 +161,21 @@ function resolveUri(uri: string) {
 async function loadNftMetadata(uri: string) {
   const response = await fetch(resolveUri(uri));
   if (!response.ok) throw new Error(`Metadata request failed (HTTP ${response.status}). Check that the metadata is public and pinned.`);
-  const metadata: unknown = await response.json();
+
+  const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+  if (contentType.startsWith("image/")) {
+    throw new Error("This Pinata URI points directly to an image, not NFT metadata. Create a metadata.json file with an image field containing your image's ipfs:// URI, upload that JSON file to Pinata, then paste the JSON file's CID here.");
+  }
+
+  let metadata: unknown;
+  try {
+    metadata = await response.json();
+  } catch {
+    throw new Error("The URI did not return valid JSON. You may have pasted the image CID instead of the metadata JSON CID. Upload a metadata.json file to Pinata and paste that file's CID.");
+  }
+
   if (!metadata || typeof metadata !== "object" || !("image" in metadata) || typeof metadata.image !== "string") {
-    throw new Error("Metadata JSON must contain an image field with an IPFS or HTTPS URI.");
+    throw new Error("Metadata JSON must contain an image field with an IPFS or HTTPS URI. Example: { \"image\": \"ipfs://YOUR_IMAGE_CID\" }.");
   }
   const imageUri = metadata.image;
   return { metadata, imageUrl: resolveUri(imageUri) };
