@@ -1,4 +1,4 @@
-import { BrowserProvider, ContractFactory, isAddress, parseUnits } from "ethers";
+import { BrowserProvider, Contract, ContractFactory, isAddress } from "ethers";
 import tokenArtifact from "../artifacts/contracts/WorkshopToken.sol/WorkshopToken.json";
 import nftArtifact from "../artifacts/contracts/WorkshopNFT.sol/WorkshopNFT.json";
 import "./style.css";
@@ -71,14 +71,22 @@ const $ = <T extends HTMLElement>(selector: string) => {
 };
 
 let provider: BrowserProvider | undefined;
-let signerAddress = "";
 
 function status(message: string) {
   $("#status").textContent = message;
 }
 
 function showResult(label: string, value: string, url: string) {
-  $("#result").innerHTML = `<span>${label}: <code>${value}</code></span><a href="${url}" target="_blank" rel="noreferrer">View on Etherscan ↗</a>`;
+  const result = $("#result");
+  result.replaceChildren();
+  const detail = document.createElement("span");
+  detail.textContent = `${label}: ${value}`;
+  const link = document.createElement("a");
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noreferrer";
+  link.textContent = "View on Etherscan ↗";
+  result.append(detail, link);
 }
 
 async function wallet() {
@@ -90,8 +98,8 @@ async function wallet() {
     throw new Error("Please switch OKX Wallet to Ethereum Sepolia (Chain ID 11155111).");
   }
   const signer = await provider.getSigner();
-  signerAddress = await signer.getAddress();
-  $("#account").textContent = signerAddress.slice(0, 6) + "..." + signerAddress.slice(-4);
+  const address = await signer.getAddress();
+  $("#account").textContent = address.slice(0, 6) + "..." + address.slice(-4);
   $("#network").textContent = "● Ethereum Sepolia";
   $("#network").classList.add("connected");
   $("#connect").textContent = "Wallet Connected";
@@ -130,8 +138,12 @@ $("#token-form").addEventListener("submit", async (event) => {
     status("Preparing ERC-20 deployment...");
     const address = await deploy(tokenArtifact, [name, symbol, BigInt(supply)]);
     status("Your ERC-20 token is live on Sepolia.");
-    $("#result").insertAdjacentHTML("beforeend", `<button class="copy" id="copy-token" type="button">Copy address</button>`);
-    $("#copy-token").addEventListener("click", () => navigator.clipboard.writeText(address));
+    const copy = document.createElement("button");
+    copy.className = "copy";
+    copy.type = "button";
+    copy.textContent = "Copy address";
+    copy.addEventListener("click", () => navigator.clipboard.writeText(address));
+    $("#result").append(copy);
   } catch (error) { status(error instanceof Error ? error.message : "Token deployment failed."); }
 });
 
@@ -144,7 +156,7 @@ $("#nft-form").addEventListener("submit", async (event) => {
   try {
     status("Preparing ERC-721 deployment...");
     const address = await deploy(nftArtifact, [name, symbol]);
-    $("#nft-address").value = address;
+    ($("#nft-address") as HTMLInputElement).value = address;
     status("Your NFT collection is deployed. Add a recipient and metadata URI to mint.");
   } catch (error) { status(error instanceof Error ? error.message : "NFT deployment failed."); }
 });
@@ -153,13 +165,13 @@ $("#mint-nft").addEventListener("click", async () => {
   const address = ($("#nft-address") as HTMLInputElement).value.trim();
   const recipient = ($("#nft-recipient") as HTMLInputElement).value.trim();
   const uri = ($("#nft-uri") as HTMLInputElement).value.trim();
-  if (!isAddress(address) || !isAddress(recipient) || !uri.startsWith("ipfs://") && !uri.startsWith("https://")) {
+  if (!isAddress(address) || !isAddress(recipient) || (!uri.startsWith("ipfs://") && !uri.startsWith("https://"))) {
     status("Enter valid contract and recipient addresses, plus an IPFS or HTTPS metadata URI.");
     return;
   }
   try {
     const signer = await wallet();
-    const contract = new (await import("ethers")).Contract(address, nftArtifact.abi, signer);
+    const contract = new Contract(address, nftArtifact.abi, signer);
     status("Mint transaction submitted. Waiting for confirmation...");
     const tx = await contract.mint(recipient, uri);
     const receipt = await tx.wait();
