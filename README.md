@@ -65,6 +65,69 @@ A beginner-friendly EVM workshop dApp for deploying ERC-20 tokens and ERC-721 NF
 
 The browser dApp uses the RPC configured in the connected wallet. If OKX Wallet does not already list Sepolia, add the network using the values above.
 
+## Deploy your contracts and interact with them
+
+Each participant deploys their own contracts from the dApp. The deployment transaction is signed by the participant's connected OKX Wallet and recorded on Ethereum Sepolia.
+
+### 1. Connect your wallet
+
+1. Open the workshop dApp in your browser.
+2. Unlock the OKX Wallet extension.
+3. Click **Connect OKX Wallet** and approve the connection.
+4. Make sure the wallet is set to **Ethereum Sepolia** (chain ID `11155111`).
+5. Make sure the wallet has enough Sepolia test ETH to pay deployment and transaction gas.
+
+### 2. Deploy your ERC-20 token
+
+1. In **Create a token**, enter a token name (for example, `Caraga Community Token`).
+2. Enter an alphanumeric token symbol (for example, `CCT`).
+3. Enter the initial whole-number supply (for example, `1000000`).
+4. Click **Deploy ERC-20**.
+5. Review the deployment in OKX Wallet and confirm it.
+6. Wait for the confirmation message. Copy the contract address shown by the dApp and open its Sepolia Etherscan link.
+
+The initial supply is minted to the wallet that deployed the contract. The supply is fixed; this workshop token does not include an additional mint function.
+
+### 3. Add your token to OKX Wallet
+
+To see and use the token in your wallet:
+
+1. Copy your deployed ERC-20 contract address.
+2. Open OKX Wallet and select the Ethereum Sepolia account.
+3. Find the option to add or import a custom token.
+4. Paste the contract address and confirm the token details.
+5. Your token balance should appear after the wallet reads the contract.
+
+Wallet menus can change between OKX Wallet versions. Confirm the network is Sepolia before importing the token. You can then use the wallet's token-send flow to transfer tokens to another Sepolia address. Check the recipient address carefully before confirming.
+
+### 4. Deploy your NFT collection
+
+1. In **Create an NFT collection**, enter a collection name (for example, `Caraga Creators`).
+2. Enter an alphanumeric collection symbol (for example, `CGNFT`).
+3. Click **Deploy NFT Collection**.
+4. Review and confirm the transaction in OKX Wallet.
+5. After confirmation, the deployed NFT contract address is placed in the **Deployed NFT contract** field automatically. Save this address and its Sepolia Etherscan link.
+
+### 5. Mint an NFT from your collection
+
+1. Upload your NFT image and metadata JSON to Pinata by following the [Pinata guide](#upload-nft-files-with-pinata).
+2. Copy the metadata IPFS URI (for example, `ipfs://YOUR_METADATA_CID`).
+3. In **Mint an NFT**, enter the deployed NFT contract address.
+4. Enter the recipient's Ethereum wallet address.
+5. Paste the metadata URI.
+6. Click **Mint NFT** and confirm the transaction in OKX Wallet.
+7. Wait for confirmation, then open the mint transaction on Sepolia Etherscan.
+
+**Important:** Only the wallet that deployed an NFT collection can mint from it, because the contract restricts minting to its owner. A participant can mint to another person's address, but the collection owner must approve and sign the transaction. Anyone can view the public contract and transaction details on Sepolia Etherscan.
+
+### What the workshop dApp currently supports
+
+- Deploy a new ERC-20 token and view its contract on Sepolia.
+- Deploy a new ERC-721 collection and mint NFTs from that collection.
+- View deployment and mint transaction details on Sepolia Etherscan.
+
+The current dApp does not provide an ERC-20 transfer form or a general-purpose interface for calling arbitrary functions on an existing contract. Use OKX Wallet to transfer your imported ERC-20 tokens. For other contract functions, use a compatible contract interface such as the contract's **Write Contract** tab on Sepolia Etherscan, after verifying the contract address and function details.
+
 ## Creating an NFT
 
 The NFT mint form expects a metadata URI. Upload an image and a JSON metadata file to an IPFS pinning service first. Example metadata:
