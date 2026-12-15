@@ -164,7 +164,7 @@ The NFT mint form expects a metadata URI. Upload an image and a JSON metadata fi
 }
 ```
 
-Use the JSON file's URI (for example, `ipfs://YOUR_METADATA_CID/metadata.json`) in the mint form. The contract stores the URI; it does not upload files to IPFS.
+Use the JSON file's URI (for example, `ipfs://YOUR_METADATA_CID/metadata.json`) in the mint form. The contract stores the URI; it does not upload files to IPFS. The app reads the metadata's `image` field to preview the referenced image. It does not substitute a different image or upload files for you.
 
 ## Upload NFT files with Pinata
 
