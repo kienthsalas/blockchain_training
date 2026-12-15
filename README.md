@@ -7,6 +7,7 @@ A beginner-friendly EVM workshop dApp for deploying ERC-20 tokens and ERC-721 NF
 - Connect an OKX Wallet browser extension.
 - Verify the connected wallet is on Ethereum Sepolia (chain ID `11155111`).
 - Deploy a fixed-supply ERC-20 token with a custom name, symbol, and supply.
+- Add an optional ERC-20 logo using a public IPFS or HTTPS image URI and preview it before deployment.
 - Deploy an ERC-721 NFT collection.
 - Mint NFTs to a recipient using an IPFS or HTTPS metadata URI.
 - View deployed contracts and mint transactions on Sepolia Etherscan.
@@ -106,11 +107,12 @@ Each participant deploys their own contracts from the dApp. The deployment trans
 1. In **Create a token**, enter a token name (for example, `Caraga Community Token`).
 2. Enter an alphanumeric token symbol (for example, `CCT`).
 3. Enter the initial whole-number supply (for example, `1000000`).
-4. Click **Deploy ERC-20**.
+4. Optionally paste a public token image URI (`ipfs://...` or `https://...`) into **Token image URI**. The dApp previews and checks that the image can load before deployment.
+5. Click **Deploy ERC-20**.
 5. Review the deployment in OKX Wallet and confirm it.
 6. Wait for the confirmation message. Copy the contract address shown by the dApp and open its Sepolia Etherscan link.
 
-The initial supply is minted to the wallet that deployed the contract. The supply is fixed; this workshop token does not include an additional mint function.
+The initial supply is minted to the wallet that deployed the contract. The supply is fixed; this workshop token does not include an additional mint function. The optional logo URI is stored only in this browser's local storage and shown in the dApp; it is not written into the ERC-20 contract or automatically registered with wallets or token lists. Upload the image to a public IPFS pinning service first, then paste its image URI. Clearing browser storage or using another device will remove the locally saved logo association.
 
 ### 3. Add your token to OKX Wallet
 
