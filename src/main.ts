@@ -37,6 +37,8 @@ app.innerHTML = `
           <label>Token name<input name="name" required maxlength="64" placeholder="e.g. Caraga Community Token" /></label>
           <label>Token symbol<input name="symbol" required maxlength="12" pattern="[A-Za-z0-9]+" placeholder="e.g. CCT" /></label>
           <label>Initial supply<input name="supply" required type="number" min="1" max="1000000000000" step="1" placeholder="1000000" /></label>
+          <label>Token image URI (optional)<input name="imageUri" id="token-image-uri" placeholder="ipfs://... or https://..." /></label>
+          <div id="token-image-preview" class="nft-preview" aria-live="polite">Add a public IPFS or HTTPS image URI for your token logo.</div>
           <button class="button button-primary" type="submit">Deploy ERC-20 <span>↗</span></button>
         </form>
       </article>
@@ -204,6 +206,32 @@ async function previewNftMetadata() {
   }
 }
 
+async function previewTokenImage() {
+  const uri = ($("#token-image-uri") as HTMLInputElement).value.trim();
+  const preview = $("#token-image-preview");
+  preview.replaceChildren();
+  if (!uri) {
+    preview.textContent = "Add a public IPFS or HTTPS image URI for your token logo.";
+    return;
+  }
+  preview.textContent = "Loading token image...";
+  try {
+    const imageUrl = resolveUri(uri);
+    await verifyNftImage(imageUrl);
+    const image = document.createElement("img");
+    image.src = imageUrl;
+    image.alt = "ERC-20 token logo";
+    image.loading = "lazy";
+    const details = document.createElement("span");
+    details.textContent = "Token logo preview";
+    preview.replaceChildren(image, details);
+  } catch (error) {
+    preview.textContent = errorMessage(error);
+  }
+}
+
+$("#token-image-uri").addEventListener("change", () => { void previewTokenImage(); });
+$("#token-image-uri").addEventListener("blur", () => { void previewTokenImage(); });
 $("#nft-uri").addEventListener("change", () => { void previewNftMetadata(); });
 $("#nft-uri").addEventListener("blur", () => { void previewNftMetadata(); });
 
@@ -320,8 +348,26 @@ $("#token-form").addEventListener("submit", async (event) => {
     return;
   }
   try {
+    if (imageUri) {
+      status("Checking token logo image...");
+      await verifyNftImage(resolveUri(imageUri));
+    }
     status("Preparing ERC-20 deployment...");
     const address = await deploy(tokenArtifact, [name, symbol, BigInt(supply)]);
+    if (imageUri) {
+      try {
+        const saved = JSON.parse(localStorage.getItem("caraga-token-studio.erc20-logos") ?? "{}") as Record<string, unknown>;
+        saved[address.toLowerCase()] = imageUri;
+        localStorage.setItem("caraga-token-studio.erc20-logos", JSON.stringify(saved));
+      } catch {
+        status("Token deployed, but this browser could not save its logo locally.");
+      }
+      const logo = document.createElement("img");
+      logo.src = resolveUri(imageUri);
+      logo.alt = name + " token logo";
+      logo.className = "token-logo-result";
+      $("#result").append(logo);
+    }
     status("Your ERC-20 token is live on Sepolia.");
     const copy = document.createElement("button");
     copy.className = "copy";
