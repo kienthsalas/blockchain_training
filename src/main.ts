@@ -149,7 +149,7 @@ function updateWalletUi(address: string | undefined, chainId?: bigint) {
 
 function resolveUri(uri: string) {
   if (uri.startsWith("ipfs://")) {
-    const path = uri.slice("ipfs://".length).replace(/^ipfs\\//, "");
+    const path = uri.slice("ipfs://".length).replace(/^ipfs\//, "");
     return `https://ipfs.io/ipfs/${path}`;
   }
   if (uri.startsWith("https://")) return uri;
@@ -167,6 +167,15 @@ async function loadNftMetadata(uri: string) {
   return { metadata, imageUrl: resolveUri(imageUri) };
 }
 
+async function verifyNftImage(imageUrl: string) {
+  await new Promise<void>((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve();
+    image.onerror = () => reject(new Error("The image in the metadata could not be loaded. Check its IPFS CID, gateway availability, and pin status."));
+    image.src = imageUrl;
+  });
+}
+
 async function previewNftMetadata() {
   const uri = ($("#nft-uri") as HTMLInputElement).value.trim();
   const preview = $("#nft-preview");
@@ -178,6 +187,7 @@ async function previewNftMetadata() {
   preview.textContent = "Fetching metadata and image...";
   try {
     const { metadata, imageUrl } = await loadNftMetadata(uri);
+    await verifyNftImage(imageUrl);
     const image = document.createElement("img");
     image.src = imageUrl;
     image.alt = "NFT image from the supplied metadata";
@@ -321,7 +331,8 @@ $("#mint-nft").addEventListener("click", async () => {
   }
   try {
     status("Fetching NFT metadata and verifying its image...");
-    await loadNftMetadata(uri);
+    const { imageUrl } = await loadNftMetadata(uri);
+    await verifyNftImage(imageUrl);
     const signer = await wallet();
     if (!provider) throw new Error("Wallet provider is unavailable. Reconnect OKX Wallet.");
     const code = await provider.getCode(address);
