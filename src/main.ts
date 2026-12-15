@@ -1,4 +1,4 @@
-import { BrowserProvider, Contract, ContractFactory, isAddress } from "ethers";
+import { BrowserProvider, Contract, ContractFactory, isAddress, type InterfaceAbi } from "ethers";
 import tokenArtifact from "../artifacts/contracts/WorkshopToken.sol/WorkshopToken.json";
 import nftArtifact from "../artifacts/contracts/WorkshopNFT.sol/WorkshopNFT.json";
 import "./style.css";
@@ -106,7 +106,7 @@ async function wallet() {
   return signer;
 }
 
-async function deploy(artifact: { abi: unknown[]; bytecode: string }, args: unknown[]) {
+async function deploy(artifact: { abi: InterfaceAbi; bytecode: string }, args: unknown[]) {
   const signer = await wallet();
   const factory = new ContractFactory(artifact.abi, artifact.bytecode, signer);
   const contract = await factory.deploy(...args);
