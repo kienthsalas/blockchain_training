@@ -79,6 +79,32 @@ The NFT mint form expects a metadata URI. Upload an image and a JSON metadata fi
 
 Use the JSON file's URI (for example, `ipfs://YOUR_METADATA_CID/metadata.json`) in the mint form. The contract stores the URI; it does not upload files to IPFS.
 
+## Upload NFT files with Pinata
+
+Use [Pinata](https://app.pinata.cloud/) to upload and pin your NFT image and metadata to IPFS.
+
+1. Open [Pinata](https://app.pinata.cloud/) and create an account or sign in.
+2. In the Pinata dashboard, upload your NFT image.
+3. Copy the image's IPFS CID.
+4. Create a JSON metadata file using the example above. Replace `YOUR_IMAGE_CID` with the image CID:
+
+   ```json
+   {
+     "name": "My First Caraga NFT",
+     "description": "Created during the Caraga EVM Workshop.",
+     "image": "ipfs://YOUR_IMAGE_CID"
+   }
+   ```
+
+5. Upload the JSON metadata file to Pinata and copy its IPFS CID.
+6. In the dApp's NFT mint form, enter the metadata URI:
+
+   ```text
+   ipfs://YOUR_METADATA_CID
+   ```
+
+Keep both files pinned in Pinata so NFT marketplaces and wallets can retrieve the image and metadata. The dApp only stores the metadata URI on-chain; it does not upload or pin files for you.
+
 ## Optional: deploy contracts from the terminal
 
 The dApp deploys contracts directly from the connected OKX Wallet. Hardhat deployment is also available for instructors.
