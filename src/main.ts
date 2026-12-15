@@ -273,6 +273,21 @@ function restoreLatestTransaction() {
       return;
     }
     showResult(item.label, item.value, item.url);
+    if (item.label === "Contract" && isAddress(item.value)) {
+      try {
+        const logos = JSON.parse(localStorage.getItem("caraga-token-studio.erc20-logos") ?? "{}") as Record<string, unknown>;
+        const logoUri = logos[item.value.toLowerCase()];
+        if (typeof logoUri === "string") {
+          const logo = document.createElement("img");
+          logo.src = resolveUri(logoUri);
+          logo.alt = "ERC-20 token logo";
+          logo.className = "token-logo-result";
+          $("#result").append(logo);
+        }
+      } catch {
+        // Ignore invalid locally stored logo data.
+      }
+    }
   } catch {
     localStorage.removeItem(LATEST_TRANSACTION_KEY);
   }
