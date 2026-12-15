@@ -55,8 +55,10 @@ app.innerHTML = `
           <h3>Mint an NFT</h3>
           <label>Deployed NFT contract<input id="nft-address" placeholder="0x..." /></label>
           <label>Recipient wallet<input id="nft-recipient" placeholder="0x..." /></label>
-          <label>Metadata URI<input id="nft-uri" placeholder="ipfs://.../metadata.json or https://..." /></label>
-          <div id="nft-preview" class="nft-preview" aria-live="polite">Enter a metadata URI to preview its image.</div>
+          <label>NFT name<input id="nft-name" maxlength="128" placeholder="e.g. Caraga Creator #1" /></label>
+          <label>Description (optional)<input id="nft-description" maxlength="1000" placeholder="Describe your NFT" /></label>
+          <label>NFT image URL<input id="nft-uri" placeholder="Paste Pinata https://.../ipfs/CID or ipfs://CID" /></label>
+          <div id="nft-preview" class="nft-preview" aria-live="polite">Paste a public Pinata image URL or IPFS image URI to preview it.</div>
           <button class="button button-secondary" id="mint-nft" type="button">Mint NFT</button>
         </div>
       </article>
@@ -158,27 +160,18 @@ function resolveUri(uri: string) {
   throw new Error("Metadata and image URIs must use ipfs:// or https://.");
 }
 
-async function loadNftMetadata(uri: string) {
-  const response = await fetch(resolveUri(uri));
-  if (!response.ok) throw new Error(`Metadata request failed (HTTP ${response.status}). Check that the metadata is public and pinned.`);
+function resolveImageUri(uri: string) {
+  if (uri.startsWith("ipfs://")) return resolveUri(uri);
+  if (uri.startsWith("https://")) return uri;
+  throw new Error("NFT image must use a public ipfs:// or https:// URI.");
+}
 
-  const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
-  if (contentType.startsWith("image/")) {
-    throw new Error("This Pinata URI points directly to an image, not NFT metadata. Create a metadata.json file with an image field containing your image's ipfs:// URI, upload that JSON file to Pinata, then paste the JSON file's CID here.");
-  }
-
-  let metadata: unknown;
-  try {
-    metadata = await response.json();
-  } catch {
-    throw new Error("The URI did not return valid JSON. You may have pasted the image CID instead of the metadata JSON CID. Upload a metadata.json file to Pinata and paste that file's CID.");
-  }
-
-  if (!metadata || typeof metadata !== "object" || !("image" in metadata) || typeof metadata.image !== "string") {
-    throw new Error("Metadata JSON must contain an image field with an IPFS or HTTPS URI. Example: { \"image\": \"ipfs://YOUR_IMAGE_CID\" }.");
-  }
-  const imageUri = metadata.image;
-  return { metadata, imageUrl: resolveUri(imageUri) };
+function createNftMetadataUri(imageUri: string, name: string, description: string) {
+  const metadata = JSON.stringify({ name, description, image: imageUri });
+  const bytes = new TextEncoder().encode(metadata);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return `data:application/json;base64,${btoa(binary)}`;
 }
 
 async function verifyNftImage(imageUrl: string) {
@@ -195,23 +188,19 @@ async function previewNftMetadata() {
   const preview = $("#nft-preview");
   preview.replaceChildren();
   if (!uri) {
-    preview.textContent = "Enter a metadata URI to preview its image.";
+    preview.textContent = "Paste a public Pinata image URL or IPFS image URI to preview it.";
     return;
   }
-  preview.textContent = "Fetching metadata and image...";
+  preview.textContent = "Loading NFT image...";
   try {
-    const { metadata, imageUrl } = await loadNftMetadata(uri);
+    const imageUrl = resolveImageUri(uri);
     await verifyNftImage(imageUrl);
     const image = document.createElement("img");
     image.src = imageUrl;
-    image.alt = "NFT image from the supplied metadata";
+    image.alt = "NFT image";
     image.loading = "lazy";
-    image.addEventListener("error", () => {
-      preview.textContent = "Metadata loaded, but its image could not be fetched. Check the image URI and IPFS pin.";
-    }, { once: true });
     const details = document.createElement("span");
-    const name = (metadata as { name?: unknown }).name;
-    details.textContent = typeof name === "string" ? name : "NFT metadata image";
+    details.textContent = "NFT image ready. Metadata will be generated automatically when you mint.";
     preview.replaceChildren(image, details);
   } catch (error) {
     preview.textContent = errorMessage(error);
@@ -429,9 +418,12 @@ $("#mint-nft").addEventListener("click", async () => {
     return;
   }
   try {
-    status("Fetching NFT metadata and verifying its image...");
-    const { imageUrl } = await loadNftMetadata(uri);
+    status("Checking NFT image and preparing on-chain metadata...");
+    const imageUrl = resolveImageUri(uri);
     await verifyNftImage(imageUrl);
+    const nftName = ($("#nft-name") as HTMLInputElement).value.trim() || "Caraga Workshop NFT";
+    const description = ($("#nft-description") as HTMLInputElement).value.trim();
+    const metadataUri = createNftMetadataUri(uri, nftName, description);
     const signer = await wallet();
     if (!provider) throw new Error("Wallet provider is unavailable. Reconnect OKX Wallet.");
     const code = await provider.getCode(address);
@@ -443,7 +435,7 @@ $("#mint-nft").addEventListener("click", async () => {
       throw new Error("Only the wallet that deployed this NFT collection can mint. Reconnect the collection owner's OKX account.");
     }
     status("Mint transaction submitted. Confirm it in OKX Wallet...");
-    const tx = await contract.mint(recipient, uri);
+    const tx = await contract.mint(recipient, metadataUri);
     const receipt = await tx.wait();
     if (!receipt) throw new Error("Mint transaction was not confirmed.");
     showResult("Mint transaction", tx.hash, `https://sepolia.etherscan.io/tx/${tx.hash}`);
