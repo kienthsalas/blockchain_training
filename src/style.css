@@ -51,3 +51,6 @@ footer span{letter-spacing:0;text-align:right}
 .button-connected{border-color:#6e9d45;background:linear-gradient(135deg,#b9f56a,#8bdc43);color:#10200b;box-shadow:0 0 0 1px #b9f56a55,0 0 22px #a8ed5b38}
 .button-connected::before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:#245b16;box-shadow:0 0 9px #245b16;vertical-align:1px}
 .network.wrong-network{border-color:#80663b;color:#f2c77d}
+
+.nft-preview{display:flex;align-items:center;gap:12px;min-height:70px;margin:10px 0 14px;padding:10px;border:1px dashed #34415a;border-radius:9px;color:#8794ad;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.nft-preview img{width:72px;height:72px;flex:0 0 72px;object-fit:cover;border-radius:7px;background:#0b1220}
