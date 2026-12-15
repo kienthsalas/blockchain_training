@@ -6,7 +6,7 @@
   "scripts": {
     "compile": "hardhat compile",
     "typecheck": "tsc --noEmit",
-    "dev": "vite",
+    "dev": "hardhat compile && vite",
     "build": "npm run compile && npm run typecheck && vite build",
     "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia"
   },
