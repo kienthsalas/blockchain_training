@@ -65,6 +65,30 @@ A beginner-friendly EVM workshop dApp for deploying ERC-20 tokens and ERC-721 NF
 
 The browser dApp uses the RPC configured in the connected wallet. If OKX Wallet does not already list Sepolia, add the network using the values above.
 
+### How to get free Sepolia ETH
+
+You need Sepolia test ETH to pay for gas when deploying your token or NFT contracts. Test ETH is free and has **no real-world monetary value**.
+
+**Recommended faucet: [Alchemy Sepolia Faucet](https://www.alchemy.com/faucets/ethereum-sepolia)**
+
+1. Open the [Alchemy Ethereum Sepolia Faucet](https://www.alchemy.com/faucets/ethereum-sepolia).
+2. Copy your wallet address from OKX Wallet. Make sure you are using the account you will connect to the workshop dApp.
+3. Paste your `0x...` wallet address into the faucet.
+4. Complete any verification or CAPTCHA shown.
+5. Click **Send** to request Sepolia ETH.
+6. Wait for the faucet transaction to be processed. Open [Sepolia Etherscan](https://sepolia.etherscan.io/) and search your wallet address to check the incoming transaction.
+7. Return to OKX Wallet, make sure the selected network is **Ethereum Sepolia**, and check your test ETH balance.
+
+Alchemy currently advertises **0.1 Sepolia ETH per wallet address every 24 hours**. Faucet limits and eligibility requirements can change, and requests may be declined if the wallet does not meet the faucet's requirements. Check the faucet page for the latest rules.
+
+If the faucet is unavailable, see the [Ethereum.org Sepolia faucet list](https://ethereum.org/developers/docs/networks/#sepolia) for other listed providers.
+
+**Safety reminders:**
+- A faucet only needs your public wallet address. Never enter or share your seed phrase or private key.
+- Do not send real ETH or other tokens to a faucet.
+- Confirm the wallet and dApp are both set to Sepolia before deploying.
+
+
 ## Deploy your contracts and interact with them
 
 Each participant deploys their own contracts from the dApp. The deployment transaction is signed by the participant's connected OKX Wallet and recorded on Ethereum Sepolia.
