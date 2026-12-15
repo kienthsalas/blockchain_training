@@ -18,7 +18,7 @@ if (!app) throw new Error("App root element was not found.");
 app.innerHTML = `
   <main class="shell">
     <header class="topbar">
-      <a class="brand" href="#"><span class="brand-mark">C</span><span>CARAGA <b>TOKEN STUDIO</b></span></a>
+      <a class="brand" href="#"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" role="img" focusable="false"><path d="M20 3.5 34.3 11.7v16.6L20 36.5 5.7 28.3V11.7L20 3.5Z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 15.2 20 10.6l8 4.6v9.6l-8 4.6-8-4.6v-9.6Z" fill="currentColor" opacity=".18"/><path d="m12 15.2 8 4.7 8-4.7M20 19.9v9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="20" r="2.4" fill="currentColor"/></svg></span><span>CARAGA <b>TOKEN STUDIO</b></span></a>
       <button class="button button-outline" id="connect">Connect OKX Wallet</button>
     </header>
     <section class="hero">
