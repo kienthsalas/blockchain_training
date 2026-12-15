@@ -13,7 +13,7 @@ A beginner-friendly EVM workshop dApp for deploying ERC-20 tokens and ERC-721 NF
 
 ## Technology
 
-- Solidity 0.8.24
+- Solidity 0.8.28
 - OpenZeppelin Contracts 5
 - Hardhat 2 and ethers 6
 - Vite and TypeScript
