@@ -46,13 +46,15 @@ app.innerHTML = `
         <form id="nft-form">
           <label>Collection name<input name="name" required maxlength="64" placeholder="e.g. Caraga Creators" /></label>
           <label>Collection symbol<input name="symbol" required maxlength="12" pattern="[A-Za-z0-9]+" placeholder="e.g. CGNFT" /></label>
+          <label>Maximum supply<input name="maxSupply" required type="number" min="1" max="1000000" step="1" placeholder="e.g. 100" /></label>
           <button class="button button-primary" type="submit">Deploy NFT Collection <span>↗</span></button>
         </form>
         <div class="subform">
           <h3>Mint an NFT</h3>
           <label>Deployed NFT contract<input id="nft-address" placeholder="0x..." /></label>
           <label>Recipient wallet<input id="nft-recipient" placeholder="0x..." /></label>
-          <label>Metadata URI<input id="nft-uri" placeholder="ipfs://.../metadata.json" /></label>
+          <label>Metadata URI<input id="nft-uri" placeholder="ipfs://.../metadata.json or https://..." /></label>
+          <div id="nft-preview" class="nft-preview" aria-live="polite">Enter a metadata URI to preview its image.</div>
           <button class="button button-secondary" id="mint-nft" type="button">Mint NFT</button>
         </div>
       </article>
@@ -144,6 +146,56 @@ function updateWalletUi(address: string | undefined, chainId?: bigint) {
     network.classList.add("wrong-network");
   }
 }
+
+function resolveUri(uri: string) {
+  if (uri.startsWith("ipfs://")) {
+    const path = uri.slice("ipfs://".length).replace(/^ipfs\\//, "");
+    return `https://ipfs.io/ipfs/${path}`;
+  }
+  if (uri.startsWith("https://")) return uri;
+  throw new Error("Metadata and image URIs must use ipfs:// or https://.");
+}
+
+async function loadNftMetadata(uri: string) {
+  const response = await fetch(resolveUri(uri));
+  if (!response.ok) throw new Error(`Metadata request failed (HTTP ${response.status}). Check that the metadata is public and pinned.`);
+  const metadata: unknown = await response.json();
+  if (!metadata || typeof metadata !== "object" || !("image" in metadata) || typeof metadata.image !== "string") {
+    throw new Error("Metadata JSON must contain an image field with an IPFS or HTTPS URI.");
+  }
+  const imageUri = metadata.image;
+  return { metadata, imageUrl: resolveUri(imageUri) };
+}
+
+async function previewNftMetadata() {
+  const uri = ($("#nft-uri") as HTMLInputElement).value.trim();
+  const preview = $("#nft-preview");
+  preview.replaceChildren();
+  if (!uri) {
+    preview.textContent = "Enter a metadata URI to preview its image.";
+    return;
+  }
+  preview.textContent = "Fetching metadata and image...";
+  try {
+    const { metadata, imageUrl } = await loadNftMetadata(uri);
+    const image = document.createElement("img");
+    image.src = imageUrl;
+    image.alt = "NFT image from the supplied metadata";
+    image.loading = "lazy";
+    image.addEventListener("error", () => {
+      preview.textContent = "Metadata loaded, but its image could not be fetched. Check the image URI and IPFS pin.";
+    }, { once: true });
+    const details = document.createElement("span");
+    const name = (metadata as { name?: unknown }).name;
+    details.textContent = typeof name === "string" ? name : "NFT metadata image";
+    preview.replaceChildren(image, details);
+  } catch (error) {
+    preview.textContent = errorMessage(error);
+  }
+}
+
+$("#nft-uri").addEventListener("change", () => { void previewNftMetadata(); });
+$("#nft-uri").addEventListener("blur", () => { void previewNftMetadata(); });
 
 function status(message: string) {
   $("#status").textContent = message;
@@ -249,10 +301,11 @@ $("#nft-form").addEventListener("submit", async (event) => {
   const form = new FormData(event.currentTarget as HTMLFormElement);
   const name = String(form.get("name")).trim();
   const symbol = String(form.get("symbol")).trim();
-  if (!name || !/^[A-Za-z0-9]+$/.test(symbol)) { status("Enter a valid collection name and alphanumeric symbol."); return; }
+  const maxSupply = String(form.get("maxSupply")).trim();
+  if (!name || !/^[A-Za-z0-9]+$/.test(symbol) || !/^[1-9][0-9]*$/.test(maxSupply) || BigInt(maxSupply) > 1000000n) { status("Enter a valid collection name, alphanumeric symbol, and maximum supply from 1 to 1,000,000."); return; }
   try {
     status("Preparing ERC-721 deployment...");
-    const address = await deploy(nftArtifact, [name, symbol]);
+    const address = await deploy(nftArtifact, [name, symbol, BigInt(maxSupply)]);
     ($("#nft-address") as HTMLInputElement).value = address;
     status("Your NFT collection is deployed. Add a recipient and metadata URI to mint.");
   } catch (error) { status(errorMessage(error)); }
@@ -267,6 +320,8 @@ $("#mint-nft").addEventListener("click", async () => {
     return;
   }
   try {
+    status("Fetching NFT metadata and verifying its image...");
+    await loadNftMetadata(uri);
     const signer = await wallet();
     if (!provider) throw new Error("Wallet provider is unavailable. Reconnect OKX Wallet.");
     const code = await provider.getCode(address);
