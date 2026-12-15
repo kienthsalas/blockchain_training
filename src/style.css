@@ -1,0 +1,49 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap");
+
+:root{font-family:Manrope,system-ui,sans-serif;color:#f3f5fb;background:#090d18;font-synthesis:none;text-rendering:optimizeLegibility;font-weight:400}
+*{box-sizing:border-box}
+body{margin:0;min-width:320px;background:radial-gradient(ellipse at 50% -20%,#1a2b50 0%,#090d18 55%)}
+button,input{font:inherit}
+.shell{max-width:1120px;margin:auto;padding:26px 28px 20px}
+.topbar{display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:11px;color:#f3f5fb;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:1.5px}
+.brand b{color:#8794ad;font-weight:600}
+.brand-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#b9f56a;color:#10180b;font-size:20px;font-weight:800}
+.button{border:0;border-radius:10px;padding:13px 17px;font-weight:800;font-size:12px;cursor:pointer;transition:transform .15s,filter .15s}
+.button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.button-outline{border:1px solid #34415a;background:#111a2b;color:#eaf0ff}
+.button-primary{width:100%;display:flex;justify-content:space-between;align-items:center;background:#b9f56a;color:#10180b;margin-top:5px}
+.button-secondary{width:100%;background:#273651;color:#eff4ff}
+.hero{padding:83px 0 48px;max-width:690px}
+.eyebrow{font:500 10px "DM Mono",monospace;letter-spacing:1.7px;color:#9aabc8}
+.hero .eyebrow{display:flex;align-items:center;gap:9px}
+.dot{width:7px;height:7px;border-radius:50%;background:#b9f56a;box-shadow:0 0 14px #b9f56a}
+h1{font-size:clamp(44px,7vw,76px);line-height:1.05;letter-spacing:-4px;margin:20px 0}
+h1 span{color:#b9f56a}
+.lead{max-width:540px;color:#a2aec4;line-height:1.8;font-size:14px}
+.wallet-line{display:flex;align-items:center;gap:13px;margin-top:25px;font:11px "DM Mono",monospace;color:#8794ad}
+.network{border:1px solid #354158;border-radius:30px;padding:8px 11px}
+.network.connected{border-color:#5b803a;color:#c3f58c}
+.account{color:#dce4f4}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.panel{background:linear-gradient(145deg,#151f33,#101827);border:1px solid #27344b;border-radius:17px;padding:25px}
+.panel-icon{font-size:28px;color:#b9f56a;margin-bottom:20px}
+h2{font-size:22px;letter-spacing:-.7px;margin:8px 0}
+.muted{font-size:12px;line-height:1.7;color:#9ba8bf;min-height:42px;margin:9px 0 23px}
+label{display:block;color:#bdc8db;font-size:11px;font-weight:700;margin:14px 0}
+input{display:block;width:100%;margin-top:8px;border:1px solid #34415a;background:#0b1220;color:#f4f7ff;border-radius:9px;padding:12px;font-size:12px;outline:none}
+input:focus{border-color:#b9f56a}
+input::placeholder{color:#5e6d87}
+.subform{border-top:1px solid #29364d;margin-top:22px;padding-top:18px}
+h3{font-size:13px;margin:0 0 12px}
+.activity{margin-top:18px}
+.activity-head{display:flex;justify-content:space-between;align-items:center}
+.live{font:10px "DM Mono",monospace;color:#c2f68c;border:1px solid #3b5831;border-radius:20px;padding:7px 10px}
+.status{margin-top:17px;background:#0b1220;border:1px solid #26334a;padding:15px;border-radius:9px;color:#b5c1d5;font-size:12px;line-height:1.6}
+.result{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:13px;font-size:11px;color:#dbe5f5}
+.result code{font-family:"DM Mono",monospace;overflow-wrap:anywhere}
+.result a{color:#b9f56a;text-decoration:none}
+.copy{border:1px solid #3d4b62;border-radius:7px;background:transparent;color:#c7d4e9;padding:6px 9px;cursor:pointer;font-size:10px}
+footer{display:flex;justify-content:space-between;padding:26px 2px 8px;color:#71809a;font:10px "DM Mono",monospace;letter-spacing:1px}
+footer span{letter-spacing:0;text-align:right}
+@media(max-width:700px){.shell{padding:18px}.hero{padding:65px 0 35px}h1{letter-spacing:-2px}.cards{grid-template-columns:1fr}.muted{min-height:0}.panel{padding:21px}footer{gap:12px;flex-direction:column}footer span{text-align:left}.topbar{gap:10px}.brand{font-size:10px}.button-outline{padding:11px;font-size:10px}}

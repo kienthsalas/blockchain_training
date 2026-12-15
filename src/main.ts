@@ -1,0 +1,173 @@
+import { BrowserProvider, ContractFactory, isAddress, parseUnits } from "ethers";
+import tokenArtifact from "../artifacts/contracts/WorkshopToken.sol/WorkshopToken.json";
+import nftArtifact from "../artifacts/contracts/WorkshopNFT.sol/WorkshopNFT.json";
+import "./style.css";
+
+declare global {
+  interface Window {
+    ethereum?: {
+      request(args: { method: string; params?: unknown[] }): Promise<unknown>;
+      on?(event: string, listener: (...args: unknown[]) => void): void;
+    };
+  }
+}
+
+const app = document.querySelector<HTMLDivElement>("#app");
+if (!app) throw new Error("App root element was not found.");
+
+app.innerHTML = `
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="#"><span class="brand-mark">C</span><span>CARAGA <b>TOKEN STUDIO</b></span></a>
+      <button class="button button-outline" id="connect">Connect OKX Wallet</button>
+    </header>
+    <section class="hero">
+      <div class="eyebrow"><span class="dot"></span> ETHEREUM SEPOLIA WORKSHOP</div>
+      <h1>Build your token.<br /><span>Mint your NFT.</span></h1>
+      <p class="lead">A simple launchpad for learning how to deploy ERC-20 tokens and create ERC-721 NFTs on Ethereum.</p>
+      <div class="wallet-line"><span id="network" class="network">Wallet not connected</span><span id="account" class="account"></span></div>
+    </section>
+    <section class="cards">
+      <article class="panel">
+        <div class="panel-icon">◈</div><p class="eyebrow">ERC-20</p>
+        <h2>Create a token</h2><p class="muted">Deploy your own fungible token with a custom name, symbol, and fixed initial supply.</p>
+        <form id="token-form">
+          <label>Token name<input name="name" required maxlength="64" placeholder="e.g. Caraga Community Token" /></label>
+          <label>Token symbol<input name="symbol" required maxlength="12" pattern="[A-Za-z0-9]+" placeholder="e.g. CCT" /></label>
+          <label>Initial supply<input name="supply" required type="number" min="1" max="1000000000000" step="1" placeholder="1000000" /></label>
+          <button class="button button-primary" type="submit">Deploy ERC-20 <span>↗</span></button>
+        </form>
+      </article>
+      <article class="panel">
+        <div class="panel-icon">✧</div><p class="eyebrow">ERC-721</p>
+        <h2>Create an NFT collection</h2><p class="muted">Deploy a collection, then mint an NFT to a wallet using an image metadata URI.</p>
+        <form id="nft-form">
+          <label>Collection name<input name="name" required maxlength="64" placeholder="e.g. Caraga Creators" /></label>
+          <label>Collection symbol<input name="symbol" required maxlength="12" pattern="[A-Za-z0-9]+" placeholder="e.g. CGNFT" /></label>
+          <button class="button button-primary" type="submit">Deploy NFT Collection <span>↗</span></button>
+        </form>
+        <div class="subform">
+          <h3>Mint an NFT</h3>
+          <label>Deployed NFT contract<input id="nft-address" placeholder="0x..." /></label>
+          <label>Recipient wallet<input id="nft-recipient" placeholder="0x..." /></label>
+          <label>Metadata URI<input id="nft-uri" placeholder="ipfs://.../metadata.json" /></label>
+          <button class="button button-secondary" id="mint-nft" type="button">Mint NFT</button>
+        </div>
+      </article>
+    </section>
+    <section class="activity panel">
+      <div class="activity-head"><div><p class="eyebrow">ON-CHAIN ACTIVITY</p><h2>Latest transaction</h2></div><span class="live">SEPOLIA TESTNET</span></div>
+      <div id="status" class="status">Connect your OKX Wallet to get started. Switch to Ethereum Sepolia (Chain ID 11155111).</div>
+      <div id="result" class="result"></div>
+    </section>
+    <footer>CARAGA EVM WORKSHOP <span>Educational testnet project · Never use real funds</span></footer>
+  </main>
+`;
+
+const $ = <T extends HTMLElement>(selector: string) => {
+  const element = document.querySelector<T>(selector);
+  if (!element) throw new Error(`Missing UI element: ${selector}`);
+  return element;
+};
+
+let provider: BrowserProvider | undefined;
+let signerAddress = "";
+
+function status(message: string) {
+  $("#status").textContent = message;
+}
+
+function showResult(label: string, value: string, url: string) {
+  $("#result").innerHTML = `<span>${label}: <code>${value}</code></span><a href="${url}" target="_blank" rel="noreferrer">View on Etherscan ↗</a>`;
+}
+
+async function wallet() {
+  if (!window.ethereum) throw new Error("OKX Wallet was not detected. Install the OKX Wallet browser extension.");
+  if (!provider) provider = new BrowserProvider(window.ethereum);
+  await provider.send("eth_requestAccounts", []);
+  const network = await provider.getNetwork();
+  if (network.chainId !== 11155111n) {
+    throw new Error("Please switch OKX Wallet to Ethereum Sepolia (Chain ID 11155111).");
+  }
+  const signer = await provider.getSigner();
+  signerAddress = await signer.getAddress();
+  $("#account").textContent = signerAddress.slice(0, 6) + "..." + signerAddress.slice(-4);
+  $("#network").textContent = "● Ethereum Sepolia";
+  $("#network").classList.add("connected");
+  $("#connect").textContent = "Wallet Connected";
+  return signer;
+}
+
+async function deploy(artifact: { abi: unknown[]; bytecode: string }, args: unknown[]) {
+  const signer = await wallet();
+  const factory = new ContractFactory(artifact.abi, artifact.bytecode, signer);
+  const contract = await factory.deploy(...args);
+  status("Deployment submitted. Waiting for block confirmation...");
+  const receipt = await contract.deploymentTransaction()?.wait();
+  if (!receipt) throw new Error("Deployment transaction was not confirmed.");
+  const address = await contract.getAddress();
+  showResult("Contract", address, `https://sepolia.etherscan.io/address/${address}`);
+  status("Contract deployed successfully.");
+  return address;
+}
+
+$("#connect").addEventListener("click", async () => {
+  try { status("Connecting wallet..."); await wallet(); status("Wallet connected. You are ready to deploy."); }
+  catch (error) { status(error instanceof Error ? error.message : "Wallet connection failed."); }
+});
+
+$("#token-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget as HTMLFormElement);
+  const name = String(form.get("name")).trim();
+  const symbol = String(form.get("symbol")).trim();
+  const supply = String(form.get("supply"));
+  if (!name || !/^[A-Za-z0-9]+$/.test(symbol) || !/^[1-9][0-9]*$/.test(supply)) {
+    status("Enter a valid token name, alphanumeric symbol, and positive whole-number supply.");
+    return;
+  }
+  try {
+    status("Preparing ERC-20 deployment...");
+    const address = await deploy(tokenArtifact, [name, symbol, BigInt(supply)]);
+    status("Your ERC-20 token is live on Sepolia.");
+    $("#result").insertAdjacentHTML("beforeend", `<button class="copy" id="copy-token" type="button">Copy address</button>`);
+    $("#copy-token").addEventListener("click", () => navigator.clipboard.writeText(address));
+  } catch (error) { status(error instanceof Error ? error.message : "Token deployment failed."); }
+});
+
+$("#nft-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget as HTMLFormElement);
+  const name = String(form.get("name")).trim();
+  const symbol = String(form.get("symbol")).trim();
+  if (!name || !/^[A-Za-z0-9]+$/.test(symbol)) { status("Enter a valid collection name and alphanumeric symbol."); return; }
+  try {
+    status("Preparing ERC-721 deployment...");
+    const address = await deploy(nftArtifact, [name, symbol]);
+    $("#nft-address").value = address;
+    status("Your NFT collection is deployed. Add a recipient and metadata URI to mint.");
+  } catch (error) { status(error instanceof Error ? error.message : "NFT deployment failed."); }
+});
+
+$("#mint-nft").addEventListener("click", async () => {
+  const address = ($("#nft-address") as HTMLInputElement).value.trim();
+  const recipient = ($("#nft-recipient") as HTMLInputElement).value.trim();
+  const uri = ($("#nft-uri") as HTMLInputElement).value.trim();
+  if (!isAddress(address) || !isAddress(recipient) || !uri.startsWith("ipfs://") && !uri.startsWith("https://")) {
+    status("Enter valid contract and recipient addresses, plus an IPFS or HTTPS metadata URI.");
+    return;
+  }
+  try {
+    const signer = await wallet();
+    const contract = new (await import("ethers")).Contract(address, nftArtifact.abi, signer);
+    status("Mint transaction submitted. Waiting for confirmation...");
+    const tx = await contract.mint(recipient, uri);
+    const receipt = await tx.wait();
+    if (!receipt) throw new Error("Mint transaction was not confirmed.");
+    showResult("Mint transaction", tx.hash, `https://sepolia.etherscan.io/tx/${tx.hash}`);
+    status("NFT minted successfully.");
+  } catch (error) { status(error instanceof Error ? error.message : "NFT mint failed."); }
+});
+
+window.ethereum?.on?.("chainChanged", () => window.location.reload());
+window.ethereum?.on?.("accountsChanged", () => window.location.reload());
