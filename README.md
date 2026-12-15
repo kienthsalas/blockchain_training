@@ -69,17 +69,17 @@ The browser dApp uses the RPC configured in the connected wallet. If OKX Wallet 
 
 You need Sepolia test ETH to pay for gas when deploying your token or NFT contracts. Test ETH is free and has **no real-world monetary value**.
 
-**Recommended faucet: [Alchemy Sepolia Faucet](https://www.alchemy.com/faucets/ethereum-sepolia)**
+**Recommended faucet: [Google Cloud Sepolia Faucet](https://cloud.google.com/application/web3/faucet/ethereum/sepolia)**
 
-1. Open the [Alchemy Ethereum Sepolia Faucet](https://www.alchemy.com/faucets/ethereum-sepolia).
+1. Open the [Google Cloud Ethereum Sepolia Faucet](https://cloud.google.com/application/web3/faucet/ethereum/sepolia).
 2. Copy your wallet address from OKX Wallet. Make sure you are using the account you will connect to the workshop dApp.
-3. Paste your `0x...` wallet address into the faucet.
-4. Complete any verification or CAPTCHA shown.
-5. Click **Send** to request Sepolia ETH.
+3. Follow the Google Cloud faucet page instructions and provide your public `0x...` wallet address when requested.
+4. Sign in or complete any verification steps required by the faucet.
+5. Submit the faucet request.
 6. Wait for the faucet transaction to be processed. Open [Sepolia Etherscan](https://sepolia.etherscan.io/) and search your wallet address to check the incoming transaction.
 7. Return to OKX Wallet, make sure the selected network is **Ethereum Sepolia**, and check your test ETH balance.
 
-Alchemy currently advertises **0.1 Sepolia ETH per wallet address every 24 hours**. Faucet limits and eligibility requirements can change, and requests may be declined if the wallet does not meet the faucet's requirements. Check the faucet page for the latest rules.
+Faucet availability, claim amounts, eligibility, and rate limits can change. Check the Google Cloud faucet page for its current requirements and follow its on-screen instructions.
 
 If the faucet is unavailable, see the [Ethereum.org Sepolia faucet list](https://ethereum.org/developers/docs/networks/#sepolia) for other listed providers.
 
