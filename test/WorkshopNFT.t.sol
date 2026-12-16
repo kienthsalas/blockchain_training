@@ -12,10 +12,11 @@ contract NonOwner {
 contract WorkshopNFTTest {
     function testOwnerCanMintAndSupplyIncrements() external {
         WorkshopNFT nft = new WorkshopNFT("Workshop NFT", "WNFT", 2);
-        uint256 tokenId = nft.mint(address(this), "ipfs://one");
+        address recipient = address(0xBEEF);
+        uint256 tokenId = nft.mint(recipient, "ipfs://one");
 
         require(tokenId == 0, "first token ID must be zero");
-        require(nft.ownerOf(tokenId) == address(this), "incorrect NFT owner");
+        require(nft.ownerOf(tokenId) == recipient, "incorrect NFT owner");
         require(nft.totalSupply() == 1, "supply did not increment");
         require(nft.maxSupply() == 2, "incorrect max supply");
         require(
@@ -35,9 +36,9 @@ contract WorkshopNFTTest {
 
     function testCannotExceedMaximumSupply() external {
         WorkshopNFT nft = new WorkshopNFT("Workshop NFT", "WNFT", 1);
-        nft.mint(address(this), "ipfs://one");
+        nft.mint(address(0xBEEF), "ipfs://one");
         (bool success,) = address(nft).call(
-            abi.encodeCall(nft.mint, (address(this), "ipfs://two"))
+            abi.encodeCall(nft.mint, (address(0xCAFE), "ipfs://two"))
         );
         require(!success, "mint beyond max supply should fail");
         require(nft.totalSupply() == 1, "failed mint changed supply");
