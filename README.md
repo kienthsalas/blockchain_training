@@ -9,7 +9,7 @@ A beginner-friendly EVM workshop dApp for deploying ERC-20 tokens and ERC-721 NF
 - Deploy a fixed-supply ERC-20 token with a custom name, symbol, and supply.
 - Add an optional ERC-20 logo using a public IPFS or HTTPS image URI and preview it before deployment.
 - Deploy an ERC-721 NFT collection.
-- Mint NFTs by pasting a public IPFS or HTTPS image URL; the dApp generates JSON metadata automatically.
+- Mint NFTs using a public IPFS or HTTPS metadata JSON URI hosted on Pinata; the metadata JSON references the image.
 - View deployed contracts and mint transactions on Sepolia Etherscan.
 
 ## Technology
@@ -136,14 +136,13 @@ Wallet menus can change between OKX Wallet versions. Confirm the network is Sepo
 
 ### 5. Mint an NFT from your collection
 
-1. Upload your NFT image and metadata JSON to Pinata by following the [Pinata guide](#upload-nft-files-with-pinata).
-2. Copy the metadata IPFS URI (for example, `ipfs://YOUR_METADATA_CID`).
-3. In **Mint an NFT**, enter the deployed NFT contract address.
-4. Enter the recipient's Ethereum wallet address.
-5. Enter an NFT name (optional) and description (optional).
-6. Paste the direct public Pinata image URL (for example, `https://your-gateway.mypinata.cloud/ipfs/YOUR_IMAGE_CID`) or an `ipfs://` image URI. The dApp previews the image and generates the JSON metadata automatically; you do not need to upload a separate metadata JSON file.
-7. Click **Mint NFT** and confirm the transaction in OKX Wallet.
-7. Wait for confirmation, then open the mint transaction on Sepolia Etherscan.
+1. Upload your NFT image to Pinata and copy its image CID.
+2. Create a JSON metadata file with `name`, `description`, and `image`, setting `image` to `ipfs://YOUR_IMAGE_CID`.
+3. Upload the JSON file to Pinata and copy its metadata CID.
+4. Enter the deployed NFT contract and recipient wallet addresses.
+5. Paste `ipfs://YOUR_METADATA_CID` or its public HTTPS Pinata gateway URL.
+6. The dApp validates the JSON and previews the referenced image.
+7. Click **Mint NFT**, confirm in OKX Wallet, and view the transaction on Sepolia Etherscan.
 
 **Important:** Only the wallet that deployed an NFT collection can mint from it, because the contract restricts minting to its owner. A participant can mint to another person's address, but the collection owner must approve and sign the transaction. Anyone can view the public contract and transaction details on Sepolia Etherscan.
 
@@ -157,9 +156,9 @@ The current dApp does not provide an ERC-20 transfer form or a general-purpose i
 
 ## Creating an NFT
 
-The NFT mint form accepts a direct public image URL from Pinata (HTTPS gateway URL) or an `ipfs://` image URI. Enter the image URL, optionally provide a name and description, and preview the image. When you mint, the app creates a JSON metadata document in the browser and encodes it as a `data:application/json;base64,...` token URI. The NFT contract stores that token URI on-chain, so you do not need to create or upload a separate metadata JSON file.
+Upload the image and a separate metadata JSON file to Pinata. The JSON should contain `name`, `description`, and `image`, with `image` set to `ipfs://YOUR_IMAGE_CID`. Paste the metadata URI (`ipfs://YOUR_METADATA_CID`) into the mint form. The dApp fetches the public JSON, validates its `name` and `image` fields, previews the referenced image, and passes the metadata URI directly to the ERC-721 contract. Consequently, `tokenURI(tokenId)` returns a conventional IPFS URI rather than an embedded Base64 data URI.
 
-**Compatibility note:** The image remains hosted on IPFS/Pinata, while the metadata is embedded in the token URI. Wallets and NFT marketplaces differ in their support for data-URI metadata; some indexers may not display or index these NFTs. For broad marketplace compatibility, use a conventional HTTPS/IPFS-hosted metadata JSON URI instead.
+**Compatibility note:** This conventional IPFS metadata pattern is generally more compatible with NFT indexers and marketplaces. Marketplace support for Ethereum Sepolia is separate; changing metadata format does not make a testnet appear on a marketplace that does not support testnets.
 
 Keep your image publicly accessible and pinned. Never paste a Pinata API key, wallet private key, or seed phrase into the dApp.
 
